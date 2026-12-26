@@ -3,6 +3,7 @@ import { config } from "../config"
 import { imgload } from "../utils/imgloader"
 import { Wall } from "./wall"
 import { noOut } from "../math"
+import { camera, VIEW_W, VIEW_H } from "../camera"
 /**
  * 位置基类
  */
@@ -60,8 +61,8 @@ class baseSquare extends Position {
         names = names ?? baseSquare.names + coordinate
 
         if (!this.isOutOfRange()) {
-            fontSize = <number>fontSize | 16
-            this.ctx.font = fontSize * 2 + "px none";
+            fontSize = fontSize ?? 16
+            this.ctx.font = fontSize * 2 + "px sans-serif";
             var fontLength = fontSize * names.length
             this.ctx.shadowColor = "black";
             this.ctx.fillStyle = fontColor == undefined ? "black" : fontColor
@@ -92,6 +93,22 @@ class baseSquare extends Position {
             this.ctx.drawImage(this.img, position[0] * 100, position[1] * 100, 100, 100,
                 Math.floor(this.x - this.w / 2), Math.floor(this.y - this.h / 2), sizex, sizey
             )
+        }
+        return this
+    }
+    /**
+     * 绘制纯色着色的精灵（受击闪白、自爆闪烁等）
+     * @param {Array} position 对应精灵图位置（第几排，第几列）
+     */
+    drawImgTinted(position: Array<any> = [0, 0], sizex = 100, sizey = 100, color = "#ffffff", alpha = 1) {
+        if (!this.isOutOfRange() && alpha > 0) {
+            const cell = imgload.tintCell(position[0], position[1], color)
+            this.ctx.save()
+            this.ctx.globalAlpha = alpha
+            this.ctx.drawImage(cell, 0, 0, 100, 100,
+                Math.floor(this.x - this.w / 2), Math.floor(this.y - this.h / 2), sizex, sizey
+            )
+            this.ctx.restore()
         }
         return this
     }
@@ -143,8 +160,10 @@ class baseSquare extends Position {
         if (tox != this.x || toy != this.y) {//如果未到达目标点
             var Lx = tox - this.x //到目标点的x距离
             var Ly = toy - this.y //到目标点的y距离
-            var speedX = speed * Lx / Math.sqrt(Lx ** 2 + Ly ** 2)
-            var speedY = speed * Ly / Math.sqrt(Lx ** 2 + Ly ** 2)
+            var len = Math.sqrt(Lx ** 2 + Ly ** 2)
+            if (len < 1e-6) return
+            var speedX = speed * Lx / len
+            var speedY = speed * Ly / len
             this.x += speedX
             this.y += speedY
             if (Math.abs(Lx) <= speed && Math.abs(Ly) <= speed) {
@@ -163,10 +182,11 @@ class baseSquare extends Position {
      * @returns 
      */
     isOutOfRange() {
-        if (this.x + this.w / 2 < 0 ||
-            this.y + this.h / 2 < 0 ||
-            this.x - this.w / 2 > canvas.width ||
-            this.y - this.h / 2 > canvas.height) {
+        const pad = 160 // 视口外留一圈缓冲，避免边缘物体弹出
+        if (this.x + this.w / 2 < camera.x - pad ||
+            this.y + this.h / 2 < camera.y - pad ||
+            this.x - this.w / 2 > camera.x + VIEW_W + pad ||
+            this.y - this.h / 2 > camera.y + VIEW_H + pad) {
             this.outOfRange = true
         } else {
             this.outOfRange = false

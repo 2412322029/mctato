@@ -1,4 +1,5 @@
 import { baseSquare } from "./entities/base";
+import { WORLD } from "./config";
 
 /**
  * 一个物体与多个物体x方向投影检测
@@ -150,14 +151,14 @@ function noOut<T extends baseSquare>(obj: T) {
     if (obj.x - obj.w / 2 - ho <= 0) {
         obj.x = obj.w / 2 + ho
     }
-    if (obj.x + obj.w / 2 + ho >= 2000) {
-        obj.x = 2000 - obj.w / 2 - ho
+    if (obj.x + obj.w / 2 + ho >= WORLD.W) {
+        obj.x = WORLD.W - obj.w / 2 - ho
     }
     if (obj.y - obj.h / 2 - ho <= 0) {
         obj.y = obj.h / 2 + ho
     }
-    if (obj.y + obj.h / 2 + ho >= 1125) {
-        obj.y = 1125 - obj.h / 2 - ho
+    if (obj.y + obj.h / 2 + ho >= WORLD.H) {
+        obj.y = WORLD.H - obj.h / 2 - ho
     }
 }
 

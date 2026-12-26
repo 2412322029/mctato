@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "validate:maps": "node scripts/validate-maps.mjs"
   },
   "dependencies": {
     "howler": "^2.2.3",

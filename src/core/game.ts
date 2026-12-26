@@ -1,47 +1,92 @@
 /**
  * 世界循环
+ * 逻辑固定以 60Hz 步进（保证不同刷新率 / 帧率设置下游戏速度一致），
+ * 渲染帧率受 setting.fps 限制。
  */
 import { render } from './world'
-import { onPressKey } from "./world"
+import { onPressKey, player1 } from "./world"
 import { player } from './entities/myself'
 import { Enemy } from './entities/enemy'
 import { setting } from './config'
 var onrun = { "c": false }//是否在运行
 var fps = setting.fps//帧率
+const STEP = 1000 / 60
+const MAX_STEPS = 4
 
 var realTimefps = 0//实际fps
-var lastCalledTime: number //上一帧时间
-var fpsInterval = 1000 / fps
-var last = new Date().getTime()
-var rafId
-var frame = { c: 1 }
-export function toggleRun() {
-    onrun.c = !onrun.c
+var lastCalledTime = 0 //上一帧渲染时间
+var last = 0
+var accumulator = 0
+var stepCount = 0
+var renderedFrames = 0
+var rafId = 0
+var running = false
+var frame = { c: 0 }
+
+/** 启动（或恢复）游戏循环 */
+export function startLoop() {
     fps = setting.fps
-    fpsInterval = 1000 / fps
-    animloop()
+    onrun.c = true
+    last = performance.now()
+    accumulator = 0
+    lastCalledTime = 0
+    renderedFrames = 0
+    if (running) {
+        return
+    }
+    running = true
+    rafId = requestAnimationFrame(animloop)
+}
+/** 停止游戏循环 */
+export function stopLoop() {
+    onrun.c = false
+}
+export function toggleRun() {
+    if (onrun.c) {
+        stopLoop()
+    } else {
+        startLoop()
+    }
 }
 function animloop() {
-    frame.c++
-    frame.c = frame.c > fps ? 0 : frame.c
-    rafId = requestAnimationFrame(animloop);
-    var now = new Date().getTime()
-    var elapsed = now - last;
-    if (elapsed > fpsInterval) {
-        last = now - (elapsed % fpsInterval);
-        render();//world.js中的渲染函数
-
-        if (!lastCalledTime) {//计算实时帧率
-            lastCalledTime = Date.now();
-            realTimefps = 0;
-            return;
+    if (!onrun.c) {
+        running = false
+        return
+    }
+    rafId = requestAnimationFrame(animloop)
+    fps = setting.fps
+    const now = performance.now()
+    let elapsed = now - last
+    last = now
+    if (elapsed > 200) elapsed = 200
+    accumulator += elapsed
+    const renderEvery = Math.max(1, Math.round(60 / fps))
+    let stepped = false
+    let steps = 0
+    while (accumulator >= STEP && steps < MAX_STEPS) {
+        accumulator -= STEP
+        steps++
+        stepped = true
+        frame.c = (frame.c + 1) % 60
+        if (stepCount % renderEvery === 0) {
+            render()//world.js中的渲染函数
+            renderedFrames++
         }
-        var delta = 1000 / (Date.now() - lastCalledTime);
-        lastCalledTime = Date.now();
-        realTimefps = Math.floor(delta);
-
-        if (!onrun.c) {
-            cancelAnimationFrame(rafId)
+        stepCount++
+    }
+    if (steps === MAX_STEPS) accumulator = 0
+    if (stepped) {
+        if (!lastCalledTime) {//计算实时帧率
+            lastCalledTime = now
+            renderedFrames = 0
+            realTimefps = 0
+            return
+        }
+        const span = now - lastCalledTime
+        if (span >= 500) {
+            realTimefps = Math.round(renderedFrames * 1000 / span)
+            renderedFrames = 0
+            lastCalledTime = now
         }
     }
 }
@@ -67,8 +112,8 @@ function showDebug(ctx: CanvasRenderingContext2D) {
         "   射击间隔: " + player.ShootInterval + " ms",
         "   弹幕初速度损失: " + player.ShootspeedLose,
         "   是否无敌: " + player.isInvincible,
+        "   冲刺冷却: " + player1.dashCooldown + " 帧",
         "世界信息------------",
-        "   怪物数量: " + Enemy.list.length,
         "   怪物数量: " + Enemy.list.length,
     ]
     eachmsg.forEach((msg, index) => {
@@ -78,5 +123,3 @@ function showDebug(ctx: CanvasRenderingContext2D) {
 }
 
 export { onrun, animloop, showDebug, fps, frame }
-
-
