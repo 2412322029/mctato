@@ -6,6 +6,7 @@ import result from './components/result.vue';
 import hud from './components/hud.vue';
 import levelup from './components/LevelUp.vue';
 import backpack from './components/Backpack.vue';
+import levelintro from './components/LevelIntro.vue';
 </script>
 
 <template>
@@ -15,6 +16,7 @@ import backpack from './components/Backpack.vue';
   <ui/>
   <backpack/>
   <levelup/>
+  <levelintro/>
   <result/>
 </template>
 

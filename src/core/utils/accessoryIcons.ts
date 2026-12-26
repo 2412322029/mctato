@@ -1,0 +1,360 @@
+/**
+ * 护符 / 饰品 16×16 像素贴图（Minecraft 物品栏风格，本地程序化绘制，不依赖外部图片）
+ * ASCII 像素图 + 按饰品主色自动生成 5 阶调色板：
+ *   o 描边 / d 暗部 / m 主色 / l 亮部 / h 高光 / . 透明
+ */
+/* eslint-disable */
+const ICONS: Record<string, string[]> = {
+    boots: [
+        "................",
+        "....oooooo......",
+        "...ohhhhhho.....",
+        "...ohmmmmmo.....",
+        "...ommmmmmo.....",
+        "...ommmmmmo.....",
+        "...ommmmmmo.....",
+        "...ommmmmmo.....",
+        "...ommmmmmoooo..",
+        "...ommmmmmmmmo..",
+        "..ohmmmmmmmmmo..",
+        "..ommmmmmmmmmo..",
+        "..oddddddddddo..",
+        "...oooooooooo...",
+        "................",
+        "................",
+    ],
+    fang: [
+        "................",
+        "......oooo......",
+        ".....ohhhho.....",
+        "....ohhmmmo.....",
+        "....ohmmmmo.....",
+        "....ohmmmmo.....",
+        "....ommmmo......",
+        "...ohmmmmo......",
+        "...ommmmo.......",
+        "...ommmmo.......",
+        "..ommmmo........",
+        "..ommmo.........",
+        "..ommo..........",
+        "..oo............",
+        "................",
+        "................",
+    ],
+    core: [
+        "................",
+        "..oooo....oooo..",
+        ".ohhhho..ohhhho.",
+        ".ohmmmo..ohmmmo.",
+        ".ommmmo..ommmmo.",
+        ".ommmmo..ommmmo.",
+        ".ommmmo..ommmmo.",
+        ".ommmmo..ommmmo.",
+        ".ommmmo..ommmmo.",
+        ".ommmmo..ommmmo.",
+        ".ommmmo..ommmmo.",
+        ".ommmmo..ommmmo.",
+        "..ommmmooommmmo.",
+        "...oommmmmmmoo..",
+        ".....ooooooo....",
+        "................",
+    ],
+    quiver: [
+        "................",
+        "...l..l..l......",
+        "..olo.olo.ol....",
+        "..ooo.ooo.oo....",
+        "..ohhhhhhhho....",
+        "..ohmmmmmmmo....",
+        "..ommmmmmmmo....",
+        "..ommmmmmmmo....",
+        "..ommmmmmmmo....",
+        "..ommmmmmmmo....",
+        "..ommmmmmmmo....",
+        "..ommmmmmmmo....",
+        "..oddddddddo....",
+        "...oooooooo.....",
+        "................",
+        "................",
+    ],
+    amulet: [
+        "..oo........oo..",
+        "...oo......oo...",
+        "....oo....oo....",
+        ".....oooooo.....",
+        "......ohho......",
+        ".....ohmmho.....",
+        "....ohmmmmho....",
+        "....ommmmmmo....",
+        "....ommmmmmo....",
+        "....ohmmmmdo....",
+        ".....ommmdo.....",
+        ".....ommmo......",
+        "......omo.......",
+        ".......o........",
+        "................",
+        "................",
+    ],
+    hourglass: [
+        "................",
+        "..oooooooooooo..",
+        "..ohhhhhhhhhho..",
+        "...oddddddddo...",
+        "....ollllllo....",
+        ".....ollllo.....",
+        "......ollo......",
+        ".......oo.......",
+        ".......oo.......",
+        "......ommo......",
+        ".....ommmmo.....",
+        "....ommmmmmo....",
+        "...oddddddddo...",
+        "..ohhhhhhhhhho..",
+        "..oooooooooooo..",
+        "................",
+    ],
+    badge: [
+        "................",
+        "..oooooooooooo..",
+        "..ohhhhhhhhhho..",
+        "..ohmmmmmmmmdo..",
+        "..ohmlmmmmmldo..",
+        "..ohmmmmmmmmdo..",
+        "..ohmmhmmhmmdo..",
+        "..ohmmmmmmmmdo..",
+        "...ohmmmmmmdo...",
+        "...ohmmmmmmdo...",
+        "....ohmmmmdo....",
+        ".....ohmmdo.....",
+        "......ohdo......",
+        ".......oo.......",
+        "................",
+        "................",
+    ],
+    clover: [
+        "................",
+        "...oooo..oooo...",
+        "..ohhmoooohmmo..",
+        "..ohmmmmmmmmmo..",
+        "..ohmmmmmmmmmo..",
+        "..ohmmmhmmhmmo..",
+        "..oommhhhhmmoo..",
+        "...oommmmmmoo...",
+        "...oommmmmmoo...",
+        "..oommhhhhmmoo..",
+        "..ohmmmhmmhmmo..",
+        "..ohmmmmmmmmmo..",
+        "..ohmmmmmmmmmo..",
+        "...oooo..oooo...",
+        ".......oo.......",
+        ".......oo.......",
+    ],
+    thorn: [
+        "................",
+        ".......oo.......",
+        "...o..oooo..o...",
+        "..oo.oooooo.oo..",
+        "...oooooooooo...",
+        "..ohhmmmmmmhho..",
+        "..ommo....ommo..",
+        "..omo......omo..",
+        "..omo......omo..",
+        "..omo......omo..",
+        "..ommo....ommo..",
+        "..ohhmmmmmmhho..",
+        "...oooooooooo...",
+        "..oo.oooooo.oo..",
+        "...o..oooo..o...",
+        ".......oo.......",
+    ],
+    ember: [
+        "................",
+        ".......oo.......",
+        "......ohho......",
+        ".....ohmmo......",
+        "....ohmmmo..oo..",
+        "...ohmmmmooohmo.",
+        "...ohmmmmmmmmo..",
+        "..ohmmmmmmmmmo..",
+        "..ohmmmmmmmmmo..",
+        "..ohmmmmmmmmmo..",
+        "...ommmmmmmmo...",
+        "...ommmmmmmmo...",
+        "....ommmmmmo....",
+        ".....ommmmo.....",
+        "......oooo......",
+        "................",
+    ],
+    scope: [
+        "................",
+        "................",
+        "................",
+        "....oooooooo....",
+        "...ohhhhhhhho...",
+        "..ohmmhhhhmmho..",
+        ".ohmmlhmmhmmmho.",
+        ".ohmmlmmhmmmmmo.",
+        "..ohmmmmmmmmho..",
+        "...oddddddddo...",
+        "....oooooooo....",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+    ],
+    rage: [
+        "................",
+        "..oo..oooo..oo..",
+        ".ohmo.ommo.omho.",
+        ".ohmmoommoommho.",
+        "..ohmmmmmmmmho..",
+        "..ommmmmmmmmmo..",
+        "..ommmhmmhmmmo..",
+        "..ommmhmmhmmmo..",
+        "..ommmmmmmmmmo..",
+        "..ommmmommmmo...",
+        "...ommo..ommo...",
+        "...ooo....ooo...",
+        "................",
+        "................",
+        "................",
+        "................",
+    ],
+    giant: [
+        "................",
+        "..oooo....oooo..",
+        ".ohhhho..ohhhho.",
+        ".ohhmmmooohmmmo.",
+        ".ohmmmmmmmmmmmo.",
+        ".ohmmmmmmmmmmmo.",
+        ".ohmmmmmmmmmmdo.",
+        "..ommmmmmmmmmo..",
+        "..ommmmmmmmmmo..",
+        "...ommmmmmmmo...",
+        "....ommmmmmo....",
+        ".....ommmmo.....",
+        "......ommo......",
+        ".......oo.......",
+        "................",
+        "................",
+    ],
+    waraxe: [
+        ".......oo.......",
+        "......ohmo......",
+        ".....ohmmo..oo..",
+        "....ohmmmo.ohmo.",
+        "...ohmmmmo.ommo.",
+        "..ohmmmmmo.ommo.",
+        "..ohmmmmmo.ommo.",
+        "..ohhmmmdo.ommo.",
+        "...oddddo..ommo.",
+        "....oooo...ommo.",
+        "...........ommo.",
+        "...........ommo.",
+        "...........ommo.",
+        "...........oooo.",
+        "................",
+        "................",
+    ],
+    frost: [
+        "................",
+        ".......oo.......",
+        ".......mm.......",
+        "...o...mm...o...",
+        "....o..mm..o....",
+        ".....o.mm.o.....",
+        "......ommo......",
+        "..ommmlmmlmmmo..",
+        "..ommmlmmlmmmo..",
+        "......ommo......",
+        ".....o.mm.o.....",
+        "....o..mm..o....",
+        "...o...mm...o...",
+        ".......mm.......",
+        ".......oo.......",
+        "................",
+    ],
+    ward: [
+        ".......oo.......",
+        "......ohho......",
+        "......ohmo......",
+        "..oo..ohmo..oo..",
+        ".ohho.ohmo.ohho.",
+        ".ohmmoohmoommmo.",
+        "..ohmmmmmmmmho..",
+        "...ohmmmmmmho...",
+        "....ohmmmmho....",
+        "....ohmmmmho....",
+        "...ohmmmmmmho...",
+        "..ohmmmmmmmmho..",
+        ".ohmmoohmoommmo.",
+        ".ohho.ohmo.ohho.",
+        "..oo..ohmo..oo..",
+        "......ohho......",
+    ],
+    _default: [
+        "................",
+        "....oooooooo....",
+        "...ohhhhhhhho...",
+        "..ohmmmmmmmmho..",
+        "..ohmmmmmmmmho..",
+        "..ohmmmmmmmmho..",
+        "..ohmmmmmmmmho..",
+        "..ohmmmmmmmmho..",
+        "..ohmmmmmmmmho..",
+        "..ohmmmmmmmmho..",
+        "..ohmmmmmmmmho..",
+        "..ohmmmmmmmmho..",
+        "...ohhhhhhhho...",
+        "....oooooooo....",
+        "................",
+        "................",
+    ],
+}
+
+function parseHex(hex: string): number[] {
+    const m = /^#?([0-9a-fA-F]{6})$/.exec((hex || "").trim())
+    const n = m ? parseInt(m[1], 16) : 0x94a3b8
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+}
+function mix(a: number, b: number, t: number): number {
+    return Math.round(a + (b - a) * t)
+}
+function rgb(r: number, g: number, b: number): string {
+    return `rgb(${r},${g},${b})`
+}
+function palette(color: string): Record<string, string> {
+    const [r, g, b] = parseHex(color)
+    const dark = (t: number) => rgb(mix(r, 8, t), mix(g, 10, t), mix(b, 18, t))
+    const light = (t: number) => rgb(mix(r, 255, t), mix(g, 255, t), mix(b, 255, t))
+    return { o: dark(0.8), d: dark(0.45), m: rgb(r, g, b), l: light(0.42), h: light(0.82) }
+}
+
+const cache = new Map<string, string>()
+
+/** 返回护符的像素贴图 data URL（按 id + 主色缓存） */
+export function accIcon(id: string, color = "#94a3b8"): string {
+    const key = id + "|" + color
+    const hit = cache.get(key)
+    if (hit) return hit
+    if (typeof document === "undefined") return ""
+    const rows = ICONS[id] ?? ICONS._default
+    const cv = document.createElement("canvas")
+    cv.width = 16
+    cv.height = 16
+    const g = cv.getContext("2d")!
+    const pal = palette(color)
+    for (let y = 0; y < 16; y++) {
+        const row = rows[y] ?? ""
+        for (let x = 0; x < 16; x++) {
+            const c = pal[row[x]]
+            if (!c) continue
+            g.fillStyle = c
+            g.fillRect(x, y, 1, 1)
+        }
+    }
+    const url = cv.toDataURL("image/png")
+    cache.set(key, url)
+    return url
+}

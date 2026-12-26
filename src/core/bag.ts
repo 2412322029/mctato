@@ -9,6 +9,7 @@ import { Enemy } from "./entities/enemy"
 import { items } from "./entities/Items"
 import { P2Pdistance } from "./math"
 import { mpClientHooks } from "./remote"
+import { sfx } from "./utils/audio"
 
 export type ConsumableType = "heal" | "mana" | "magnet" | "bomb" | "shield" | "frenzy" | "range"
 
@@ -45,6 +46,7 @@ export function applyConsumableEffect(type: ConsumableType) {
     Effects.burst(player1.x, player1.y, 16, [info.color, "#ffffff", info.color], { speed: 6, life: 22, size: 5, additive: true, glow: true })
     Effects.text(ctx, player1.x, player1.y - 60, info.name, 900, info.color)
     mpClientHooks.fx?.("use", { x: player1.x, y: player1.y, s: CONSUMABLE_ORDER.indexOf(type), col: info.color })
+    sfx(type === "bomb" ? "explode" : type === "shield" ? "shield" : type === "frenzy" ? "ability" : "pickup")
     switch (type) {
         case "heal":
             player1.HP = Math.min(player.MaxHP, player1.HP + Math.round(player.MaxHP * 0.35))

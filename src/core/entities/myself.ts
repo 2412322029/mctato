@@ -10,7 +10,7 @@ import { skul } from "./catapult"
 import { frame, stopLoop } from "../game"
 import { gameState } from "../state"
 import { Wall } from "./wall"
-import { audio } from "../utils/audio"
+import { sfx } from "../utils/audio"
 import { items } from "./Items"
 import { Effects } from "../effects"
 import { mouse, getMouseWorld } from "../input"
@@ -19,6 +19,7 @@ import { currentWeapon, type WeaponDef } from "../weapons"
 import { mp, mpClientHooks } from "../remote"
 import { weaponDamageMul, weaponIntervalMul, weaponRangeMul } from "../weaponProgress"
 import { shakeCamera } from "../camera"
+import { imgload } from "../utils/imgloader"
 
 class player extends baseSquare {
     HP: number
@@ -166,12 +167,48 @@ class player extends baseSquare {
             this.shoot()
 
         } else {
-            // 联机中阵亡不停止世界（队友继续战斗，房主继续广播快照）
+            // 联机中阵亡不停止世界（队友继续战斗，房主继续广播快照），阵亡者以幽灵形态自由移动观战
             if (!mp.playing) stopLoop()
+            else this.drawGhost()
             gameState.status = "dead"
         }
 
         return this
+    }
+    /** 联机阵亡后的幽灵形态：半透明漂浮、可穿墙移动观战，不参与战斗 */
+    drawGhost() {
+        const c = this.ctx
+        const bob = Math.sin(frame.c * 0.08) * 6
+        const pulse = 0.5 + 0.5 * Math.sin(frame.c * 0.14)
+        const dx = Math.floor(this.x - this.w / 2)
+        const dy = Math.floor(this.y - this.h / 2 + bob)
+        c.save()
+        // 脚下幽灵光圈
+        c.globalAlpha = 0.3 + pulse * 0.25
+        c.strokeStyle = "#7dd3fc"
+        c.lineWidth = 4
+        c.beginPath()
+        c.ellipse(this.x, this.y + 30, 44, 20, 0, 0, Math.PI * 2)
+        c.stroke()
+        // 幽灵本体（半透明 + 青色调）
+        c.globalAlpha = 0.46 + pulse * 0.16
+        c.drawImage(this.img, player.imgp[0] * 100, player.imgp[1] * 100, 100, 100, dx, dy, this.w, this.h)
+        c.globalCompositeOperation = "lighter"
+        c.globalAlpha = 0.28 + pulse * 0.14
+        c.drawImage(imgload.tintCell(player.imgp[0], player.imgp[1], "#7dd3fc"), 0, 0, 100, 100, dx, dy, this.w, this.h)
+        c.restore()
+        // 标签
+        c.save()
+        c.globalAlpha = 0.88
+        c.font = "bold 22px sans-serif"
+        c.textAlign = "center"
+        c.textBaseline = "middle"
+        c.lineWidth = 5
+        c.strokeStyle = "rgba(0,0,0,0.72)"
+        c.strokeText("幽灵观战", this.x, this.y - 78 + bob * 0.4)
+        c.fillStyle = "#bae6fd"
+        c.fillText("幽灵观战", this.x, this.y - 78 + bob * 0.4)
+        c.restore()
     }
     /** 护盾道具生效时的金色护罩 */
     drawShield() {
@@ -309,8 +346,8 @@ class player extends baseSquare {
                 this.lastDirY = vy / l
                 if (frame.c % 9 === 0) Effects.dust(this.x, this.y + 28, "#cbd5e1")
             }
-            // 毒沼 / 减速 debuff
-            const slow = traps.slowFactorAt(this.x, this.y) * (this.slowTimer > 0 ? 0.72 : 1)
+            // 毒沼 / 减速 debuff（幽灵形态不受影响）
+            const slow = this.alive ? traps.slowFactorAt(this.x, this.y) * (this.slowTimer > 0 ? 0.72 : 1) : 1
             if (slow !== 1) {
                 vx *= slow
                 vy *= slow
@@ -353,6 +390,7 @@ class player extends baseSquare {
         Effects.ring(this.x, this.y, 20, 95, "#7dd3fc", 18, 6)
         Effects.burst(this.x, this.y, 12, ["#bae6fd", "#7dd3fc", "#ffffff"], { speed: 5, life: 16, size: 5, additive: true, glow: true })
         mpClientHooks.fx?.("dash", { x: this.x, y: this.y })
+        sfx("dash")
         return true
     }
     /** 鹰眼药剂生效时的射程倍率 */
@@ -509,13 +547,13 @@ class player extends baseSquare {
                     // 多重弹幕额外散射弹由 fireSpread 一并处理（狂暴时再多 1 发）
                     this.fireSpread(baseAngle, def, player.extraShots + (frenzy ? 1 : 0))
                 }
-                audio.bui.play()
+                sfx("shoot")
                 if (!def.melee) {
                     Effects.muzzle(this.x + ax * 34, this.y + ay * 34, baseAngle, frenzy ? "#f472b6" : def.color)
                 }
                 if (noMana) {
                     player.throttle(() => {
-                        audio.noshoot.play()
+                        sfx("empty")
                     }, 1000)
                 }
             }
@@ -592,6 +630,8 @@ class player extends baseSquare {
         Effects.burst(this.x, this.y, 12, ["#ef4444", "#fca5a5", "#ffffff"], { speed: 6, life: 16, size: 5, additive: true, glow: true })
         Effects.text(this.ctx, this.x, this.y - 40, "-" + Math.round(damage), 800, "#f87171")
         mpClientHooks.fx?.("hurt", { x: this.x, y: this.y, b: Math.round(damage) })
+        sfx("hurt")
+        if (this.HP <= 0) sfx(mp.playing ? "ghost" : "lose")
         // 荆棘指环：受击时反击周围敌人
         if (player.thorns > 0) {
             Effects.ring(this.x, this.y, 24, 170, "#fb7185", 18, 5)
@@ -624,7 +664,7 @@ class player extends baseSquare {
                     i.give(player1)
                     // 联机客机：通知房主移除该掉落
                     if (mp.guest && i._nid) mpClientHooks.pickup?.(String(i._nid))
-                    audio.get.play()
+                    sfx("pickup")
                     const c = i.imgp ? (i.imgp[1] == 8 ? "#4ade80" : "#38bdf8") : (i.color ?? "#67e8f9")
                     Effects.ring(this.x, this.y, 10, 46, c, 14, 4)
                 }

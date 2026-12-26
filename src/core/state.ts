@@ -73,3 +73,20 @@ export function resetRunState() {
     runState.xpNeed = 5
     runState.pendingLevels = 0
 }
+
+/** 关卡开场过渡 / 战备界面：每次进入关卡 seq 自增，LevelIntro 组件据此打开 */
+export const levelIntro = reactive({
+    seq: 0,
+    index: 0,
+    name: "",
+    desc: "",
+    difficulty: 1,
+})
+
+export function triggerLevelIntro(index: number, name: string, desc: string, difficulty: number) {
+    levelIntro.index = index
+    levelIntro.name = name
+    levelIntro.desc = desc
+    levelIntro.difficulty = difficulty
+    levelIntro.seq++
+}

@@ -6,6 +6,7 @@ import { player } from "./myself";
 import { addXp, runState } from "../state";
 import { getAccessory, grantAccessory } from "../upgrades";
 import { mpClientHooks } from "../remote";
+import { sfx } from "../utils/audio";
 
 class heal extends baseSquare {
     imgp: number[];
@@ -97,6 +98,7 @@ class gem extends baseSquare {
         if (leveled) {
             Effects.ring(player1.x, player1.y, 20, 120, "#fde047", 24, 6)
             mpClientHooks.fx?.("lvl", { x: player1.x, y: player1.y, s: runState.level })
+            sfx("levelup")
         }
     }
 }

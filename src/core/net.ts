@@ -19,10 +19,12 @@ import { Effects } from "./effects"
 import { P2Pdistance } from "./math"
 import { Stage } from "./stage"
 import { resetUpgrades } from "./upgrades"
+import { saveState } from "./save"
 import { stageMaps } from "./utils/stageloader"
 import { stopLoop } from "./game"
 import { remotePlayers, mp, mpClientHooks, type RemotePlayer, type RemoteBullet } from "./remote"
 import { snapshotBullets, applySnapshotBullets, resetEnemyBullets } from "./entities/ebullets"
+import { sfx } from "./utils/audio"
 
 export interface NetPlayer {
     id: string
@@ -77,6 +79,8 @@ export const net = reactive({
     publicRoom: true,
     /** 当前所在房间是否公开 */
     roomPublic: true,
+    /** 联机对局内按顺序解锁到的最远关卡（仅本次房间会话有效，不写入单机存档） */
+    mpMax: -1,
     name: loadName() || "玩家" + Math.floor(100 + Math.random() * 900),
 })
 
@@ -283,6 +287,7 @@ function resetRoomState() {
     net.level = 0
     net.ping = 0
     net.roomPublic = true
+    net.mpMax = -1
     remotePlayers.clear()
 }
 
@@ -305,10 +310,16 @@ export function leaveRoom() {
     net.msg = "已离开房间"
 }
 
-/** 房主开始（或重开）指定关卡 */
+/** 联机可选的最远关卡：单机已解锁进度与本次联机通关进度取较大值，按关卡顺序解锁 */
+export function mpMaxLevel(): number {
+    const last = stageMaps.maplist.length - 1
+    return Math.min(last, Math.max(saveState.unlocked, net.mpMax))
+}
+
+/** 房主开始（或重开）指定关卡（超出已解锁顺序时自动夹到最远可选关卡） */
 export function mpStartLevel(level: number) {
     if (!net.host || !net.room) return
-    const lv = Math.max(0, Math.min(stageMaps.maplist.length - 1, level | 0))
+    const lv = Math.max(0, Math.min(mpMaxLevel(), level | 0))
     sendTo({ t: "start", level: lv })
 }
 
@@ -588,6 +599,10 @@ function stopStateTimer() {
 /** 房主每个渲染帧调用（内部节流到约 12Hz） */
 export function netHostTick() {
     if (!mp.playing || !mp.host) return
+    // 联机通关后按关卡顺序解锁下一关（仅本次房间会话内）
+    if (gameState.status === "clear" && net.mpMax < gameState.levelIndex + 1) {
+        net.mpMax = Math.min(stageMaps.maplist.length - 1, gameState.levelIndex + 1)
+    }
     const now = performance.now()
     if (now - lastSnapAt < 80) return
     lastSnapAt = now
@@ -860,6 +875,7 @@ function applySnapshot(msg: any) {
         if (m.st === "clear" && (gameState.status === "playing" || gameState.status === "levelup" || gameState.status === "dead" || gameState.status === "bag" || gameState.status === "mpmenu")) {
             gameState.status = "clear"
             stopLoop()
+            sfx("win")
         }
     }
 }

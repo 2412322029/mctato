@@ -29,6 +29,7 @@ import { useConsumableSlot } from "../core/bag";
 import { currentWeapon, cycleWeapon, weaponState } from "../core/weapons";
 import { saveSettings } from "../core/save";
 import { Effects } from "../core/effects";
+import { sfx } from "../core/utils/audio";
 import { VIEW_W, VIEW_H } from "../core/camera";
 import { mp, mpClientHooks } from "../core/remote";
 import { castAbility } from "../core/ability";
@@ -36,6 +37,14 @@ import { castAbility } from "../core/ability";
 /** 联机中升级选择 / 背包 / 菜单不暂停世界，操作保持可用 */
 function canPlay(): boolean {
     return gameState.status === "playing" || (mp.playing && (gameState.status === "levelup" || gameState.status === "bag" || gameState.status === "mpmenu"))
+}
+/** 联机阵亡后以幽灵形态移动观战（只允许移动，不能射击 / 技能） */
+function canGhost(): boolean {
+    return mp.playing && gameState.status === "dead" && !player1.alive
+}
+/** 联机中背包为侧栏，不挡视野，可继续用鼠标瞄准射击 */
+function canAim(): boolean {
+    return gameState.status === "playing" || (mp.playing && gameState.status === "bag")
 }
 
 type Side = "left" | "right"
@@ -178,7 +187,8 @@ function endStick(side: Side) {
 
 /** 手指落在安全区任意位置 → 摇杆出现在落点（自动夹在安全区内） */
 function onDown(e: PointerEvent, side: Side) {
-    if (!canPlay()) return
+    // 幽灵观战只开放左摇杆移动；右摇杆（瞄准）需要存活
+    if (side === "left" ? !(canPlay() || canGhost()) : !canPlay()) return
     const st = side === "left" ? left : right
     if (st.active) return
     const zone = getZone(side)
@@ -229,6 +239,7 @@ function switchWeapon(dir: number) {
     Effects.ring(player1.x, player1.y, 20, 95, def.color, 16, 5)
     Effects.text(ctx, player1.x, player1.y - 80, def.name, 900, def.color)
     mpClientHooks.fx?.("wp", { x: player1.x, y: player1.y, s: weaponState.index })
+    sfx("click")
     saveSettings()
 }
 
@@ -346,17 +357,20 @@ const showPCcontrolers = () => {
         mouse.y = (e.clientY - r.top) / r.height * VIEW_H
     }
     window.addEventListener("pointermove", function (e: PointerEvent) {
-        if (gameState.status !== "playing") return
+        if (!canAim()) return
         if (e.pointerType === "touch") return
         toCanvas(e)
         mouse.active = true
         mouse.lastMove = performance.now()
     })
     window.addEventListener("pointerdown", function (e: PointerEvent) {
-        if (gameState.status !== "playing") return
+        if (!canAim()) return
         if (e.pointerType === "touch") return
         const target = e.target as HTMLElement | null
-        if (target && target.closest && target.closest("button")) return
+        if (target && target.closest && target.closest("button")) {
+            sfx("click")
+            return
+        }
         toCanvas(e)
         mouse.active = true
         mouse.lastMove = performance.now()

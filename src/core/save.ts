@@ -57,7 +57,7 @@ function defaultData(): SaveData {
         version: 3,
         unlocked: 0,
         levels: {},
-        settings: { volumes: 0.2, fps: 60, autoFire: true, weapon: "orb" },
+        settings: { volumes: 0.5, fps: 60, autoFire: true, weapon: "orb" },
         run: null,
         totals: { kills: 0, runs: 0 },
         talents: { points: 0, earned: 0, owned: {}, abilities: {}, ability: "", legacy: "" },

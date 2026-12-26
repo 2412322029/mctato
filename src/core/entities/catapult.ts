@@ -6,7 +6,6 @@ import { XYtest, P2Pdistance } from "../math.js"
 import { Enemy, Zombie } from "./enemy.js"
 import { Wall } from "./wall.js"
 import { Effects } from "../effects.js"
-import { audio } from "../utils/audio.js"
 import { player } from "./myself.js"
 import { player1 } from "../world"
 

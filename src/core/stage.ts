@@ -7,7 +7,7 @@ import { Wall } from "./entities/wall";
 import { props } from "./entities/props";
 import { traps } from "./entities/traps";
 import { startLoop, stopLoop } from "./game";
-import { gameState, isSimLive, runState, hud } from "./state";
+import { gameState, isSimLive, runState, hud, triggerLevelIntro } from "./state";
 import { stageMap, stageMaps } from "./utils/stageloader";
 import { catapultspeedcontrol, ctx, player1, playerspeedcontrol } from "./world";
 import { resetMouse } from "./input";
@@ -19,6 +19,7 @@ import { mp as mpState, remotePlayers } from "./remote";
 import { resetAbility, tickAbility } from "./ability";
 import { resetEnemyBullets, updateHostBullets, updateMirrorBullets } from "./entities/ebullets";
 import { applyLevelMod, levelMod, tickLevelMod } from "./levelMods";
+import { sfx } from "./utils/audio";
 
 // 当前关卡（复制不是引用）
 var cmp: stageMap
@@ -425,6 +426,7 @@ function run() {
     if (live && canClear && enemyTotal > 0 && Enemy.list.length == 0 && waveIndex >= waves.length) {
       gameState.status = "clear"
       rollUpgradeChoices()
+      sfx("win")
       if (!mpState.playing) {
         recordClear(gameState.levelIndex, gameState.score, gameState.time, gameState.kills)
         // 通关后把存档进度记为下一关（若存在）
@@ -450,6 +452,8 @@ function play(index: number) {
   load(index)
   gameState.status = "playing"
   startLoop()
+  // 关卡开场过渡：单人弹出战备界面（暂停世界直到点「开始战斗」），联机显示非阻塞标题横幅
+  triggerLevelIntro(gameState.levelIndex, gameState.levelName, cmp.desc ?? "", cmp.difficulty ?? 1)
   if (!mpState.playing) saveRun()
 }
 
@@ -460,6 +464,7 @@ function playMap(mp: stageMap) {
   restage(mp)
   gameState.status = "playing"
   startLoop()
+  triggerLevelIntro(gameState.levelIndex, gameState.levelName, mp.desc ?? "", mp.difficulty ?? 1)
 }
 
 function retry() {

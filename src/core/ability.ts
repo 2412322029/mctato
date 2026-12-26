@@ -6,7 +6,7 @@ import { player } from "./entities/myself"
 import { player1, ctx, catapultspeedcontrol } from "./world"
 import { Enemy } from "./entities/enemy"
 import { Effects } from "./effects"
-import { audio } from "./utils/audio"
+import { sfx } from "./utils/audio"
 import { P2Pdistance, noOut } from "./math"
 import { Wall } from "./entities/wall"
 import { mp, mpClientHooks } from "./remote"
@@ -54,7 +54,7 @@ export function castAbility(): boolean {
     }
     abilityState.cd = def.cooldown
     abilityState.max = def.cooldown
-    audio.bui.play()
+    sfx("ability")
     return true
 }
 

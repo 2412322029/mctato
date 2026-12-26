@@ -75,6 +75,13 @@
             </span>
         </div>
 
+        <div v-if="equipList.length" class="hud-equip">
+            <div v-for="e in equipList" :key="e.id" class="equip-slot" :style="{ '--c': e.color }" :title="e.name + '：' + e.desc">
+                <img class="equip-icon" :src="accIcon(e.id, e.color)" alt="">
+                <span class="equip-name">{{ e.name }}</span>
+            </div>
+        </div>
+
         <div v-if="gameState.combo >= 2" class="hud-combo">
             <div class="combo-main">
                 <span class="combo-count">{{ gameState.combo }}</span>
@@ -147,13 +154,15 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { gameState, hud, runState } from "../core/state";
 import { player } from "../core/entities/myself";
 import { showMenu, toggleBag } from "../core/flow";
-import { runUpgrades, getUpgrade } from "../core/upgrades";
+import { runUpgrades, getUpgrade, equipment, getAccessory } from "../core/upgrades";
+import { accIcon } from "../core/utils/accessoryIcons";
 import { bagState, CONSUMABLE_ORDER, CONSUMABLE_INFO, useConsumableSlot } from "../core/bag";
 import { currentWeapon, cycleWeapon, weaponState, WEAPONS } from "../core/weapons";
 import { saveSettings } from "../core/save";
 import { even } from "../core/config";
 import { player1, ctx } from "../core/world";
 import { Effects } from "../core/effects";
+import { sfx } from "../core/utils/audio";
 import { net } from "../core/net";
 import { mp, mpClientHooks } from "../core/remote";
 import { abilityState, castAbility, currentAbility } from "../core/ability";
@@ -225,6 +234,7 @@ const weaponLv = computed(() => {
 function switchWeapon(dir: number) {
     cycleWeapon(dir)
     saveSettings()
+    sfx("click")
     if (gameState.status === "playing") {
         const def = currentWeapon()
         Effects.ring(player1.x, player1.y, 20, 95, def.color, 16, 5)
@@ -256,6 +266,15 @@ const ownedList = computed(() =>
         return { id, level, name: def.name, desc: def.desc, glyph: def.glyph, color: def.color }
     })
 )
+
+/** 已装备的护符 / 饰品（HUD 右侧显示） */
+const equipList = computed(() => {
+    void equipment.slots
+    return equipment.slots
+        .filter((id): id is string => !!id)
+        .map(id => getAccessory(id))
+        .filter((a): a is NonNullable<typeof a> => !!a)
+})
 
 const percent = (value: number, max: number) => Math.max(0, Math.min(100, value / max * 100)) + "%"
 const hpPct = computed(() => percent(hud.hp, player.MaxHP))
@@ -585,6 +604,43 @@ const timeText = computed(() => {
     right: 14px;
     display: flex;
     gap: 8px;
+}
+
+/* 右侧已装备护符 / 饰品 */
+.hud-equip {
+    position: absolute;
+    right: 14px;
+    top: 104px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+}
+
+.equip-slot {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 10px 4px 5px;
+    border-radius: 8px;
+    background: rgba(12, 14, 18, 0.74);
+    border: 1px solid color-mix(in srgb, var(--c, #94a3b8) 55%, transparent);
+    backdrop-filter: blur(4px);
+}
+
+.equip-icon {
+    width: 30px;
+    height: 30px;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c, #94a3b8) 55%, transparent));
+}
+
+.equip-name {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: #e2e8f0;
+    white-space: nowrap;
 }
 
 .hud-btn {
@@ -1108,6 +1164,28 @@ const timeText = computed(() => {
     letter-spacing: 0;
     backdrop-filter: none;
     background: rgba(12, 14, 18, 0.62);
+}
+
+.hud.mobile .hud-equip {
+    top: calc(64px + env(safe-area-inset-top, 0px));
+    right: calc(8px + env(safe-area-inset-right, 0px));
+    flex-direction: row-reverse;
+    gap: 4px;
+}
+
+.hud.mobile .equip-slot {
+    padding: 3px;
+    border-radius: 7px;
+    backdrop-filter: none;
+}
+
+.hud.mobile .equip-icon {
+    width: 26px;
+    height: 26px;
+}
+
+.hud.mobile .equip-name {
+    display: none;
 }
 
 .hud.mobile .hud-weapon {

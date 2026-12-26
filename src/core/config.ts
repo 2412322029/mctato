@@ -48,7 +48,7 @@ const stickHome = reactive({
 
 const setting = {
     debug: true, //dat.gui控件
-    volumes: 0.2, //音量
+    volumes: 0.5, //音量
     showHPMPtext: true,//显示血条文字
     Stick_offset_affects_speed: true, //摇杆偏移量影响速度
     fps: 60,

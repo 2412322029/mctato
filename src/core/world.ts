@@ -521,8 +521,12 @@ function render() {
         && !onPressKey.has("d")) {
         playerspeedcontrol.set(0, 0)
     }
-    // 横风走廊机制：横风同时推动玩家
-    player1.move(playerspeedcontrol.vx + Math.round(levelMod.windX), playerspeedcontrol.vy + Math.round(levelMod.windY))
+    // 横风走廊机制：横风同时推动玩家；联机阵亡后的幽灵行动更快，方便观战
+    const ghostMul = mp.playing && !player1.alive ? 1.7 : 1
+    player1.move(
+        Math.round(playerspeedcontrol.vx * ghostMul + Math.round(levelMod.windX)),
+        Math.round(playerspeedcontrol.vy * ghostMul + Math.round(levelMod.windY)),
+    )
     // 黑暗矿洞机制：视野外的世界压暗
     if (levelMod.dark) drawDarkness()
 

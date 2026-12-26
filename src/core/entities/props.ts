@@ -4,7 +4,7 @@
 import { baseSquare } from "./base"
 import { ctx, player1 } from "../world"
 import { Effects } from "../effects"
-import { audio } from "../utils/audio"
+import { sfx } from "../utils/audio"
 import { P2Pdistance } from "../math"
 import { addConsumable, applyConsumableEffect, BAG_STACK_MAX, bagState } from "../bag"
 import { mpClientHooks } from "../remote"
@@ -84,7 +84,7 @@ class Prop extends baseSquare {
     }
     pick() {
         const s = PROP_STYLE[this.type]
-        audio.get.play()
+        sfx("pickup")
         Effects.ring(this.x, this.y, 20, 110, s.color, 22, 6)
         Effects.burst(this.x, this.y, 18, [s.color, "#ffffff", s.color], { speed: 6, life: 22, size: 5, additive: true, glow: true })
         if (addConsumable(this.type)) {

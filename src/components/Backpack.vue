@@ -1,10 +1,10 @@
 <template>
-    <div v-if="gameState.status === 'bag'" class="bag-overlay" @click.self="close()">
+    <div v-if="gameState.status === 'bag'" class="bag-overlay" :class="{ 'mp-live': mp.playing }" @click.self="close()">
         <div class="bag-panel">
             <div class="bag-head">
                 <div>
                     <h1>背包</h1>
-                    <div class="bag-sub">Lv.{{ runState.level }} · {{ gameState.levelName }} · {{ mp.playing ? '联机中打开背包不会暂停战斗，注意躲避！' : '打开背包时游戏已暂停' }}</div>
+                    <div class="bag-sub">Lv.{{ runState.level }} · {{ gameState.levelName }} · {{ mp.playing ? '联机中不暂停：背包已收起到右侧，左侧战场可继续移动 / 瞄准射击' : '打开背包时游戏已暂停' }}</div>
                 </div>
                 <button class="close-btn" @click="close()">{{ even.userAgent_pc ? '关闭（B / ESC）' : '关闭' }}</button>
             </div>
@@ -70,7 +70,7 @@
                         <div v-for="(slot, i) in equipment.slots" :key="i" class="slot" :class="{ filled: !!slot }"
                             :style="{ '--c': acc(slot).color }">
                             <template v-if="slot">
-                                <span class="glyph">{{ acc(slot).glyph }}</span>
+                                <img class="acc-icon" :src="accIcon(slot, acc(slot).color)" :alt="acc(slot).name">
                                 <div class="c-name">{{ acc(slot).name }}</div>
                                 <div class="c-desc">{{ acc(slot).desc }}</div>
                                 <button class="mini-btn ghost" @click="unequip(i)">卸下</button>
@@ -80,7 +80,7 @@
                     </div>
                     <div v-if="unequipped.length" class="accessory-list">
                         <div v-for="a in unequipped" :key="a.id" class="acc-row" :style="{ '--c': a.color }">
-                            <span class="glyph small">{{ a.glyph }}</span>
+                            <img class="acc-icon small" :src="accIcon(a.id, a.color)" :alt="a.name">
                             <div class="c-info">
                                 <div class="c-name">{{ a.name }}</div>
                                 <div class="c-desc">{{ a.desc }}</div>
@@ -131,6 +131,7 @@ import {
 } from "../core/weaponProgress"
 import { even } from "../core/config"
 import { mp } from "../core/remote"
+import { accIcon } from "../core/utils/accessoryIcons"
 
 const weapon = computed(() => {
     void weaponState.index
@@ -226,6 +227,39 @@ function close() {
     background: rgba(0, 0, 0, 0.62);
     backdrop-filter: blur(5px);
     z-index: 2400;
+}
+
+/* 联机中世界不会暂停：背包改为右侧抽屉，不遮挡左侧战场，可继续移动 / 瞄准射击 */
+.bag-overlay.mp-live {
+    justify-content: flex-end;
+    align-items: stretch;
+    padding: 10px;
+    box-sizing: border-box;
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.12) 45%, rgba(0, 0, 0, 0.5) 100%);
+    backdrop-filter: none;
+    pointer-events: none;
+}
+
+.bag-overlay.mp-live .bag-panel {
+    pointer-events: auto;
+    width: 400px;
+    max-width: 44vw;
+    max-height: 100%;
+    background: rgba(14, 16, 22, 0.88);
+    backdrop-filter: blur(3px);
+}
+
+.acc-icon {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c, #94a3b8) 55%, transparent));
+}
+
+.acc-icon.small {
+    width: 32px;
+    height: 32px;
 }
 
 .bag-panel {
@@ -582,6 +616,14 @@ function close() {
     }
     .mini-btn {
         padding: 8px 14px;
+    }
+    .bag-overlay.mp-live {
+        padding: 6px;
+    }
+    .bag-overlay.mp-live .bag-panel {
+        width: 300px;
+        max-width: 52vw;
+        padding: 10px 12px 12px;
     }
 }
 </style>

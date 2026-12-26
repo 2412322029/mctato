@@ -349,7 +349,9 @@
                         <li>永久成长：通关获得天赋点提升永久属性、解锁 4 个主动能力（R 释放：霜爆新星 / 相位闪现 / 圣光壁垒 / 净化祷言）、选择一项「传承」强化带入下一局</li>
                         <li>10 张关卡，6 套风格化像素主题场景（草原 / 砂岩 / 雪原 / 下界 / 末地 / 矿洞）；难度星级 1~7 逐关递增，敌人血量 / 伤害随难度成长</li>
                         <li>每关独特机制：补给空投、横风走廊、沙暴、连锁引爆、王者召唤、黑暗矿洞、熔岩喷发、幽灵增援、亡灵不息、终焉弹幕</li>
-                        <li>阵亡后没有原地复活：单人可重开本关（保留本局强化与饰品），联机中阵亡需等待房主重开或进入下一关</li>
+                        <li>阵亡后没有原地复活：单人重开本关（保留本局强化与饰品）；联机中阵亡会化作幽灵，可穿墙自由移动观战，等待房主重开或进入下一关</li>
+                        <li>关卡开场过渡：单人进入关卡前弹出战备界面（关卡标题、注意事项、可切换护符与武器），联机显示不阻塞战斗的标题横幅；HUD 右侧显示已装备护符（像素贴图）</li>
+                        <li>联机按关卡顺序解锁：房主只能选择已解锁关卡，通关后本次房间自动解锁下一关；联机背包以右侧抽屉显示，不遮挡左侧战场</li>
                         <li>敌人：僵尸、骷髅、苦力怕（读条自爆）、冲锋野猪（蓄力冲撞 + 易伤）、幽灵（穿墙 + 减速）、骷髅射手（远程放箭）、巨型僵尸（抗击退精英）与僵尸王 Boss</li>
                         <li>背包系统：场地道具拾取入包（1-7 快捷使用），B / Tab 打开背包装备饰品护符、查看强化与属性</li>
                         <li>存档系统：关卡解锁、最佳战绩、永久天赋、武器熟练度、设置与当前一局自动保存（localStorage）</li>
@@ -446,10 +448,13 @@
                         <div class="mp-field row">
                             <label class="mp-label">选择关卡</label>
                             <select v-model.number="mpLevel">
-                                <option v-for="(m, i) in stageMaps.maplist" :key="m.id" :value="i">{{ i + 1 }}. {{ m.name }}（{{ mechOf(i).name }}）</option>
+                                <option v-for="(m, i) in stageMaps.maplist" :key="m.id" :value="i" :disabled="i > mpMax">
+                                    {{ i + 1 }}. {{ m.name }}（{{ mechOf(i).name }}）{{ i > mpMax ? ' · 未解锁' : '' }}
+                                </option>
                             </select>
                         </div>
                         <p class="mp-mech" :style="{ '--c': mpMech.color }"><b>{{ mpMech.glyph }} {{ mpMech.name }}</b>：{{ mpMech.desc }}</p>
+                        <p class="mp-progress-hint">按关卡顺序解锁：已可选至第 {{ mpMax + 1 }} 关（通关后本次房间自动解锁下一关）</p>
                     </template>
                     <p v-else class="mp-wait">等待房主选择关卡并开始游戏…</p>
 
@@ -567,6 +572,7 @@ watch(() => net.room, (room) => {
     }
 })
 function startMp() {
+    mpLevel.value = Math.min(mpLevel.value, mpMax.value)
     mpStartLevel(mpLevel.value)
 }
 const NO_MECH: LevelMechanicDef = { id: "", name: "无特殊机制", glyph: "·", color: "#94a3b8", desc: "常规战斗" }
@@ -574,6 +580,8 @@ function mechOf(index: number): LevelMechanicDef {
     return mechanicFor(index) ?? NO_MECH
 }
 const mpMech = computed(() => mechOf(mpLevel.value))
+/** 联机可选的最远关卡（按关卡顺序解锁） */
+const mpMax = computed(() => Math.min(stageMaps.maplist.length - 1, Math.max(saveState.unlocked, net.mpMax)))
 // 成长页签
 function buy(talentId: string) {
     buyTalent(talentId)
@@ -928,6 +936,12 @@ function redd(s: string) {
 
 .mp-mech b {
     color: var(--c, #38bdf8);
+}
+
+.mp-progress-hint {
+    margin: 4px 0 0;
+    font-size: 11px;
+    color: #94a3b8;
 }
 
 .save-info {

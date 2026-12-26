@@ -8,6 +8,7 @@ import { P2Pdistance } from "../math"
 import { camera, VIEW_W, VIEW_H, shakeCamera } from "../camera"
 import { mp } from "../remote"
 import { levelMod } from "../levelMods"
+import { sfx } from "../utils/audio"
 
 export type TrapType = "spike" | "poison"
 
@@ -67,6 +68,7 @@ class Trap {
     /** 熔岩喷发：对范围内玩家与敌人造成伤害 */
     erupt() {
         shakeCamera(7, 16)
+        sfx("explode")
         Effects.ring(this.x, this.y, 20, this.r + 26, "#fb923c", 22, 10)
         Effects.ring(this.x, this.y, 8, this.r * 0.7, "#fff7ed", 14, 5)
         Effects.burst(this.x, this.y, 24, ["#fff7ed", "#fdba74", "#fb923c", "#f97316"], {

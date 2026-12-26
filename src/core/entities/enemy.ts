@@ -6,7 +6,7 @@ import { P2Pdistance, noOut } from "../math"
 import { ctx, player1 } from "../world"
 import { config, WORLD } from "../config"
 import { Wall } from "./wall"
-import { audio } from "../utils/audio"
+import { sfx } from "../utils/audio"
 import { items } from "./Items"
 import { frame } from "../game"
 
@@ -460,7 +460,7 @@ class Zombie extends baseSquare {
                         this.followPath(target, conf.speed * rage, "blue")
                         break;
                     case 2://仇恨  //寻路
-                        if (!this.alanger) { audio.anger.play() }
+                        if (!this.alanger) { sfx("rage") }
                         this.alanger = true// 发声音flag
                         if (frame.c == 0) { this.angreTimer++ }//仇恨计时
                         this.followPath(target, conf.speed * 1.5 * rage, "red")
@@ -509,7 +509,7 @@ class Zombie extends baseSquare {
             const now = performance.now()
             if (now - lastHitSoundAt >= 45) {
                 lastHitSoundAt = now
-                audio.behit.play()
+                sfx("hit")
             }
             Effects.burst(this.x, this.y, 8, ["#fecaca", "#fca5a5", "#ffffff"], { speed: 5, life: 12, size: 5, additive: true })
             Effects.ring(this.x, this.y, 14, 48, "#fecaca", 10, 3)
@@ -531,7 +531,7 @@ class Zombie extends baseSquare {
         const now = performance.now()
         if (now - lastHitSoundAt >= 45) {
             lastHitSoundAt = now
-            audio.behit.play()
+            sfx("hit")
         }
         this.hitFlash = 6
         this.status = 2 //产生仇恨
@@ -559,7 +559,7 @@ class Zombie extends baseSquare {
         const dieNow = performance.now()
         if (dieNow - lastDieSoundAt >= 50) {
             lastDieSoundAt = dieNow
-            audio.die.play()
+            sfx("kill")
         }
         const color = this.conf.particleColor ?? "#84cc16"
         Effects.burst(this.x, this.y, 20, [color, "#ffffff", color], { speed: 7, life: 26, size: 7, gravity: 0.08, friction: 0.92 })
@@ -656,7 +656,7 @@ class Creeper extends Zombie {
         if (this.fuseTimer < 0) {
             if (d <= Creeper.fuseRadius && (player1.alive || remotePlayers.size > 0)) {
                 this.fuseTimer = Creeper.fuseTime
-                audio.anger.play()
+                sfx("rage")
                 // 预警圈：外圈就是爆炸范围
                 Effects.ring(this.x, this.y, 20, Creeper.explodeRadius, "#fb923c", Creeper.fuseTime, 4)
             }
@@ -682,7 +682,7 @@ class Creeper extends Zombie {
     }
     explode() {
         this.alive = false
-        audio.die.play()
+        sfx("explode")
         Effects.explosion(this.x, this.y, Creeper.explodeRadius)
         Effects.text(this.ctx, this.x, this.y - 40, "BOOM!", 800, "orange")
         if (P2Pdistance(player1.x, player1.y, this.x, this.y) <= Creeper.explodeRadius) {
@@ -765,7 +765,7 @@ class ZombieKing extends Zombie {
                 Effects.text(ctx, this.x, this.y - 110, "王者召唤！", 1100, "#c084fc")
                 shakeCamera(7, 18)
                 mpClientHooks.fx?.("boss", { x: this.x, y: this.y, s: 0 })
-                audio.anger.play()
+                sfx("boss")
             }
         }
         if (levelMod.id === "orbs") {
@@ -789,7 +789,7 @@ class ZombieKing extends Zombie {
                     Effects.text(ctx, this.x, this.y - 110, "终焉弹幕！", 1100, "#f472b6")
                     shakeCamera(6, 16)
                     mpClientHooks.fx?.("boss", { x: this.x, y: this.y, s: 1 })
-                    audio.anger.play()
+                    sfx("boss")
                 }
             }
         }
@@ -876,7 +876,7 @@ class Charger extends Zombie {
                     this.chargeVy = (target.y - this.y) / len
                     this.chargeState = 1
                     this.chargeTimer = 30
-                    audio.anger.play()
+                    sfx("rage")
                     Effects.ring(this.x, this.y, 16, 72, "#f472b6", 18, 4)
                     return true
                 }
@@ -1014,7 +1014,7 @@ class Archer extends Zombie {
                     Math.round(16 * Enemy.dmgMul), 120, "arrow"
                 )
             }
-            audio.bui.play()
+            sfx("shoot", { rate: 1.3, volume: 0.75 })
             Effects.ring(this.x, this.y, 8, 36, "#fde68a", 10, 3)
         }
         if (d < 330 && sight) {

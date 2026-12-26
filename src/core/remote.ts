@@ -155,10 +155,17 @@ export function drawRemotePlayers(c: CanvasRenderingContext2D) {
             c.arc(p.x, p.y, 62, 0, Math.PI * 2)
             c.stroke()
         }
-        // 角色精灵
+        // 角色精灵（阵亡队友显示为漂浮的半透明幽灵）
+        const bob = p.alive ? 0 : Math.sin(performance.now() / 300) * 6
         c.globalAlpha = p.dash && p.alive ? 0.72 : alpha
         c.drawImage(imgload.spirit, 9 * 100, (p.dir | 0) * 100, 100, 100,
-            Math.floor(p.x - 50), Math.floor(p.y - 50), 100, 100)
+            Math.floor(p.x - 50), Math.floor(p.y - 50 + bob), 100, 100)
+        if (!p.alive) {
+            c.globalCompositeOperation = "lighter"
+            c.globalAlpha = 0.32
+            c.drawImage(imgload.tintCell(9, p.dir | 0, "#7dd3fc"), 0, 0, 100, 100,
+                Math.floor(p.x - 50), Math.floor(p.y - 50 + bob), 100, 100)
+        }
         c.restore()
 
         // 名字（含等级）与血条 / 蓝条
@@ -169,7 +176,7 @@ export function drawRemotePlayers(c: CanvasRenderingContext2D) {
         c.textBaseline = "middle"
         c.lineWidth = 5
         c.strokeStyle = "rgba(0,0,0,0.78)"
-        const label = (p.alive ? "" : "（已阵亡）") + p.name
+        const label = (p.alive ? "" : "（幽灵）") + p.name
         c.strokeText(label, p.x, topY - 16)
         c.fillStyle = p.color
         c.fillText(label, p.x, topY - 16)

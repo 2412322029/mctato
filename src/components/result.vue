@@ -1,5 +1,22 @@
 <template>
-    <div v-if="visible" class="result-overlay">
+    <!-- 联机阵亡：不挡视野的幽灵观战条，阵亡者可以幽灵形态自由移动观战 -->
+    <div v-if="visible && ghostMode" class="ghost-bar">
+        <div class="ghost-title"><span class="ghost-dot"></span>你已阵亡 · 幽灵观战</div>
+        <div class="ghost-sub">{{ even.userAgent_pc ? 'WASD 移动幽灵视角（可穿墙），不参与战斗' : '左摇杆移动幽灵视角（可穿墙），不参与战斗' }}</div>
+        <div class="ghost-actions">
+            <template v-if="isHost">
+                <button class="primary" @click="mpStartLevel(gameState.levelIndex)">重开本关</button>
+                <button @click="mpReturnToLobby()">返回房间</button>
+                <button @click="leaveRoom()">离开联机</button>
+            </template>
+            <template v-else>
+                <span class="ghost-wait">等待房主重开本关或选择下一关…</span>
+                <button @click="leaveRoom()">离开房间</button>
+            </template>
+        </div>
+        <div v-if="isHost" class="ghost-sub">重开本关后所有队友会满状态重新开始本关。</div>
+    </div>
+    <div v-else-if="visible" class="result-overlay">
         <div class="result-panel" :class="{ wide: showChoices }">
             <h1>{{ gameState.status === 'dead' ? '你死了' : '关卡完成' }}</h1>
             <p class="level-name">{{ gameState.levelName }}</p>
@@ -113,6 +130,7 @@ import { runUpgrades, getUpgrade, getUpgradeLevel, pickUpgrade } from "../core/u
 import { saveRun } from "../core/save";
 import { net, mpStartLevel, mpReturnToLobby, leaveRoom } from "../core/net";
 import { mp } from "../core/remote";
+import { even } from "../core/config";
 import { talentState, setLegacy } from "../core/talents";
 import { WEAPONS } from "../core/weapons";
 
@@ -126,6 +144,8 @@ const dead = computed(() => gameState.status === "dead")
 const hasNext = computed(() => gameState.levelIndex + 1 < stageMaps.maplist.length)
 const mpPlaying = computed(() => net.playing && mp.playing)
 const isHost = computed(() => net.host)
+/** 联机阵亡：不弹出全屏结算，改为幽灵观战条 */
+const ghostMode = computed(() => dead.value && mpPlaying.value)
 const showChoices = computed(() =>
     gameState.status === "clear" && !mp.playing && !runUpgrades.picked && runUpgrades.choices.length > 0
 )
@@ -176,6 +196,113 @@ const timeText = computed(() => {
 </script>
 
 <style scoped>
+/* 联机阵亡后的幽灵观战条：左下角悬浮，不遮挡战场 */
+.ghost-bar {
+    position: fixed;
+    left: 14px;
+    bottom: 14px;
+    z-index: 1900;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 14px;
+    max-width: 400px;
+    border-radius: 10px;
+    background: rgba(10, 16, 26, 0.84);
+    border: 1px solid rgba(125, 211, 252, 0.45);
+    box-shadow: 0 0 22px rgba(56, 189, 248, 0.18);
+    color: #e0f2fe;
+    backdrop-filter: blur(4px);
+}
+
+.ghost-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: #bae6fd;
+}
+
+.ghost-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #7dd3fc;
+    box-shadow: 0 0 10px #38bdf8;
+    animation: ghost-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes ghost-pulse {
+    0%, 100% { opacity: 0.45; transform: scale(0.85); }
+    50% { opacity: 1; transform: scale(1.15); }
+}
+
+.ghost-sub {
+    font-size: 12px;
+    color: #94a3b8;
+}
+
+.ghost-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.ghost-actions button {
+    padding: 7px 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.06);
+    color: #e2e8f0;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.ghost-actions button:hover {
+    background: rgba(1, 183, 255, 0.22);
+    border-color: #01b7ff;
+}
+
+.ghost-actions button.primary {
+    background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+    border-color: transparent;
+    color: #04121e;
+}
+
+.ghost-wait {
+    font-size: 12px;
+    font-weight: 700;
+    color: #fca5a5;
+}
+
+@media (max-height: 480px), (max-width: 760px) {
+    .ghost-bar {
+        left: 50%;
+        top: calc(104px + env(safe-area-inset-top, 0px));
+        bottom: auto;
+        transform: translateX(-50%);
+        width: max-content;
+        max-width: 72vw;
+        padding: 6px 10px;
+        gap: 4px;
+    }
+    .ghost-title {
+        font-size: 12px;
+    }
+    .ghost-sub {
+        font-size: 10px;
+    }
+    .ghost-actions button {
+        padding: 5px 10px;
+        font-size: 12px;
+    }
+}
+
 .result-overlay {
     position: fixed;
     inset: 0;
